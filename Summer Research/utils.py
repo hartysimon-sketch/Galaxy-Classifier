@@ -6,9 +6,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
-import torchvision.transforms.functional as F
 from astropy.io import fits
 from PIL import Image
+from torchvision import transforms
 
 
 def fits_df(folder_dir):
@@ -271,7 +271,7 @@ def do_epoch(model, loader, loss_function, device, train=True, optimizer=None):
 
 
 def imshow_tensor(tensor, scale: int = 1):
-    img = F.to_pil_image(tensor.detach().cpu())
+    img = transforms.functional.to_pil_image(tensor.detach().cpu())
     if scale != 1:
         new_size = (int(img.width * scale), int(img.height * scale))
         img = img.resize(new_size, resample=Image.Resampling.NEAREST)
@@ -360,3 +360,55 @@ def get_hyperparameters(trial, model, device):
     batch_size = trial.suggest_categorical('batch_size', [16, 32, 64])
 
     return optimizer, loss_func, batch_size
+
+
+def load_cutouts(cutout_dir) -> pd.DataFrame:
+    "specific method to load my cutouts"
+
+    cols = {'idx': [], 'images': [], 'header': []}
+
+    for folder in cutout_dir.iterdir():
+        if folder.is_dir():
+            cols['idx'].append(folder.stem)
+
+            temp_df = fits_df(folder)
+            temp_df.sort_values(by='BAND')
+
+            # load images
+            temp_imgs = {}
+            for _, row in temp_df.iterrows():
+                hdul = fits.open(row['FILEPATH'])
+                data = hdul[0].data.astype('float32')
+                header = hdul[0].header
+                temp_imgs[row['BAND']] = data
+                hdul.close()
+            cols['images'].append(temp_imgs)
+            cols['header'].append(header)
+
+    # turn dict into df and expand header columns
+    df = pd.DataFrame(cols)
+    to_expand = ['header', 'images']
+    for col in to_expand:
+        temp_df = pd.DataFrame(df[col].tolist(), index=df.index)
+        df = df.join(temp_df)
+
+    df.drop(columns=['header', 'BAND', 'images'], inplace=True)
+
+    return df
+
+
+def scale_image_data(data, type='tanh'):
+
+    if type == 'log1p':
+        data = torch.log1p(data)
+    elif type == 'pytorch_normalize':
+        scaler = transforms.Normalize(mean=(0.5, 0.5, 0.5), std=(0.5, 0.5, 0.5))
+        data = scaler(data)
+    elif type == 'arcsinh':
+        data = torch.asinh(data)
+    elif type == 'tanh':
+        data = torch.tanh(data)
+    else:
+        raise ValueError(f'{type} is not a valid scaling function')
+
+    return data
