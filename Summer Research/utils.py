@@ -7,8 +7,6 @@ import numpy as np
 import pandas as pd
 import torch
 from astropy.io import fits
-from PIL import Image
-from torchvision import transforms
 
 
 def fits_df(folder_dir):
@@ -97,10 +95,18 @@ class GalaxyDataset(torch.utils.data.Dataset):
 def mask_other_sources(
     data, box_size=15, fwhm=3.0, nsigma=5, npixels=10, seed=None
 ):
+    import warnings
+
     from astropy.convolution import convolve
     from astropy.stats import SigmaClip
     from photutils.background import Background2D, MedianBackground
     from photutils.segmentation import SourceFinder, make_2dgaussian_kernel
+
+    warnings.filterwarnings(
+        'ignore',
+        message='No sources were found.*',
+        module=r'photutils\.segmentation\.detect',
+    )
 
     """Detect sources, keep only the segment at the image center, and
     replace all other detected sources with background noise.
@@ -156,11 +162,11 @@ def mask_other_sources(
         cy, cx = data.shape[0] // 2, data.shape[1] // 2
         central_label = segment_map.data[cy, cx]
         # if the exact center is background (0), pick the segment closest to the center
-        if central_label == 0 and segment_map.nlabels > 0:
+        if central_label == 0 and segment_map.n_labels > 0:
             from photutils.segmentation import SourceCatalog
 
             cat = SourceCatalog(data_sub, segment_map, convolved_data=convolved)
-            dist = np.hypot(cat.xcentroid - cx, cat.ycentroid - cy)
+            dist = np.hypot(cat.x_centroid - cx, cat.y_centroid - cy)
             central_label = cat.labels[np.argmin(dist)]
         # 5. Build noise
         rng = np.random.default_rng(seed)
@@ -217,7 +223,7 @@ class EarlyStopper:
             self.counter = 0
 
 
-def set_seeds(SEED: int) -> None:
+def set_seeds(SEED: int, device) -> None:
     """set random seeds for pytorch training
 
     Args:
@@ -232,8 +238,9 @@ def set_seeds(SEED: int) -> None:
     torch.cuda.manual_seed_all(SEED)
 
     # deterministic pytorch cuda operations -- slows training
-    torch.backends.cudtorch.nn.deterministic = True
-    torch.backends.cudtorch.nn.benchmark = False
+    if device.type == 'cuda':
+        torch.backends.cudtorch.nn.deterministic = True
+        torch.backends.cudtorch.nn.benchmark = False
 
 
 def do_epoch(model, loader, loss_function, device, train=True, optimizer=None):
@@ -271,7 +278,10 @@ def do_epoch(model, loader, loss_function, device, train=True, optimizer=None):
 
 
 def imshow_tensor(tensor, scale: int = 1):
-    img = transforms.functional.to_pil_image(tensor.detach().cpu())
+    from PIL import Image
+    from torchvision.transforms.functional import to_pil_image
+
+    img = to_pil_image(tensor.detach().cpu())
     if scale != 1:
         new_size = (int(img.width * scale), int(img.height * scale))
         img = img.resize(new_size, resample=Image.Resampling.NEAREST)
@@ -398,11 +408,12 @@ def load_cutouts(cutout_dir) -> pd.DataFrame:
 
 
 def scale_image_data(data, type='tanh'):
+    from torchvision.transforms import Normalize
 
     if type == 'log1p':
         data = torch.log1p(data)
     elif type == 'pytorch_normalize':
-        scaler = transforms.Normalize(mean=(0.5, 0.5, 0.5), std=(0.5, 0.5, 0.5))
+        scaler = Normalize(mean=(0.5, 0.5, 0.5), std=(0.5, 0.5, 0.5))
         data = scaler(data)
     elif type == 'arcsinh':
         data = torch.asinh(data)
