@@ -270,7 +270,7 @@ def do_epoch(model, loader, loss_function, device, train=True, optimizer=None):
     return running_loss, correct
 
 
-def imshow_tensor(tensor, scale: int = 4):
+def imshow_tensor(tensor, scale: int = 1):
     img = F.to_pil_image(tensor.detach().cpu())
     if scale != 1:
         new_size = (int(img.width * scale), int(img.height * scale))
