@@ -232,8 +232,8 @@ def set_seeds(SEED: int) -> None:
     torch.cuda.manual_seed_all(SEED)
 
     # deterministic pytorch cuda operations -- slows training
-    torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.benchmark = False
+    torch.backends.cudtorch.nn.deterministic = True
+    torch.backends.cudtorch.nn.benchmark = False
 
 
 def do_epoch(model, loader, loss_function, device, train=True, optimizer=None):
@@ -354,7 +354,7 @@ def get_hyperparameters(trial, model, device):
     w1 = trial.suggest_float('w1', 1, 3)
     w2 = trial.suggest_float('w2', 1, 3)
     weights = torch.tensor([w1, w2]).to(device)
-    loss_func = torch.nn.CrossEntropyLoss(weight=weights)
+    loss_func = torch.torch.nn.CrossEntropyLoss(weight=weights)
 
     # batch size and loaders
     batch_size = trial.suggest_categorical('batch_size', [16, 32, 64])
