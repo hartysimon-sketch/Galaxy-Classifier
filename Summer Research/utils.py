@@ -238,9 +238,8 @@ def set_seeds(SEED: int, device) -> None:
     torch.cuda.manual_seed_all(SEED)
 
     # deterministic pytorch cuda operations -- slows training
-    if device.type == 'cuda':
-        torch.backends.cudtorch.nn.deterministic = True
-        torch.backends.cudtorch.nn.benchmark = False
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
 
 
 def do_epoch(model, loader, loss_function, device, train=True, optimizer=None):
