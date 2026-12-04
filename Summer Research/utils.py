@@ -223,7 +223,7 @@ class EarlyStopper:
             self.counter = 0
 
 
-def set_seeds(SEED: int, device) -> None:
+def set_seeds(SEED: int) -> None:
     """set random seeds for pytorch training
 
     Args:
@@ -231,18 +231,21 @@ def set_seeds(SEED: int, device) -> None:
     """
     random.seed(SEED)
     np.random.seed(SEED)
-
-    # pytorch seeds
     torch.manual_seed(SEED)
-    torch.cuda.manual_seed(SEED)
-    torch.cuda.manual_seed_all(SEED)
 
-    # deterministic pytorch cuda operations -- slows training
-    torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.benchmark = False
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed(SEED)
+        torch.cuda.manual_seed_all(SEED)
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
 
 
 def do_epoch(model, loader, loss_function, device, train=True, optimizer=None):
+    if train:
+        model.train()
+    else:
+        model.eval()
+
     running_loss = 0
     correct = 0
 
