@@ -243,11 +243,6 @@ def set_seeds(SEED: int, device) -> None:
 
 
 def do_epoch(model, loader, loss_function, device, train=True, optimizer=None):
-    if train:
-        model.train()
-    else:
-        model.eval()
-
     running_loss = 0
     correct = 0
 
