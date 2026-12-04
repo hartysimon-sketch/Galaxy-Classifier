@@ -697,5 +697,92 @@
         "num_trials": 100,
         "patience": 30,
         "best accuracy": 0.8229166865348816
+    },
+    {
+        "n_layers": 1,
+        "n_units_l0": 120,
+        "dropout_l0": 0.46632163391207326,
+        "lr": 0.014401246741634392,
+        "optimizer": "Adam",
+        "w1": 2.048593832243423,
+        "w2": 2.3449760368742734,
+        "batch_size": 32,
+        "accuracy": 0.7325581312179565,
+        "comment": "test k fold",
+        "in_features": [
+            "beta",
+            "Av",
+            "F115",
+            "F150",
+            "F277",
+            "F444"
+        ],
+        "out_features": [
+            "flag"
+        ],
+        "seed": 42,
+        "epochs": 200,
+        "num_trials": 20,
+        "patience": 20,
+        "best accuracy": 0.8390804529190063,
+        "N_folds": 5
+    },
+    {
+        "n_layers": 1,
+        "n_units_l0": 120,
+        "dropout_l0": 0.4424361138693251,
+        "lr": 0.0034167643418329683,
+        "optimizer": "Adam",
+        "w1": 2.7851179969799555,
+        "w2": 2.078684483831301,
+        "batch_size": 32,
+        "accuracy": 0.7410852789878846,
+        "comment": "test k folding",
+        "in_features": [
+            "beta",
+            "Av",
+            "F115",
+            "F150",
+            "F277",
+            "F444"
+        ],
+        "out_features": [
+            "flag"
+        ],
+        "seed": 42,
+        "epochs": 200,
+        "num_trials": 20,
+        "patience": 20,
+        "best accuracy": 0.8390804529190063,
+        "N_folds": 5
+    },
+    {
+        "n_layers": 1,
+        "n_units_l0": 43,
+        "dropout_l0": 0.43697015953801166,
+        "lr": 0.0027462137769986186,
+        "optimizer": "Adam",
+        "w1": 2.678504785359828,
+        "w2": 2.849875924735855,
+        "batch_size": 32,
+        "accuracy": 0.7687784075737,
+        "comment": "test k fold",
+        "in_features": [
+            "beta",
+            "Av",
+            "F115",
+            "F150",
+            "F277",
+            "F444"
+        ],
+        "out_features": [
+            "flag"
+        ],
+        "seed": 42,
+        "epochs": 10000,
+        "num_trials": 100,
+        "patience": 30,
+        "best accuracy": 0.8735632300376892,
+        "N_folds": 5
     }
 ]
