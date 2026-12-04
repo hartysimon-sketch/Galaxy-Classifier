@@ -1116,5 +1116,43 @@
         "scaling": "tanh",
         "N_folds": 5,
         "aug_mult": 5
+    },
+    {
+        "n_conv": 1,
+        "n_fc": 3,
+        "n_channels_conv0": 32,
+        "kernel_size_conv0": 2,
+        "padding_conv0": 3,
+        "dropout_conv0": 0.33850077586646765,
+        "n_units_fc0": 164,
+        "dropout_fc0": 0.42365581825975607,
+        "n_units_fc1": 44,
+        "dropout_fc1": 0.2750728694493786,
+        "n_units_fc2": 144,
+        "dropout_fc2": 0.41437877681001867,
+        "lr": 9.041723275977128e-05,
+        "optimizer": "Adam",
+        "w1": 1.0,
+        "w2": 2.123232496451813,
+        "batch_size": 64,
+        "comment": "test new kfold placement for reproducability",
+        "bands": [
+            "f150w",
+            "f277w",
+            "f444w"
+        ],
+        "out_features": [
+            "FLAG"
+        ],
+        "seed": 42,
+        "epochs": 200,
+        "image_size": 67,
+        "num_trials": 20,
+        "patience": 20,
+        "accuracy": 0.7611871957778931,
+        "best accuracy": 0.8196346759796143,
+        "scaling": "tanh",
+        "N_folds": 5,
+        "aug_mult": 5
     }
 ]
