@@ -336,7 +336,7 @@ def analyze_data(data, axis=None, name=None):
     print('Length: ', len(data))
 
 
-def get_hyperparameters(trial, model, device):
+def get_hyperparameters_optuna(trial, model, device):
 
     # optimizer and learning rate
     lr = trial.suggest_float('lr', 1e-5, 1e-1, log=True)
@@ -365,6 +365,31 @@ def get_hyperparameters(trial, model, device):
 
     # batch size and loaders
     batch_size = trial.suggest_categorical('batch_size', [16, 32, 64])
+
+    return optimizer, loss_func, batch_size
+
+
+def get_best_hyperparameters(
+    model, lr, optimizer, w1, w2, batch_size, device, **kwargs
+):
+
+    # optimizer and learning rate
+    optimizer_name = optimizer
+
+    temp_kwargs = {'lr': lr}
+
+    if optimizer_name == 'AdamW':
+        temp_kwargs['weight_decay'] = kwargs['adamw_weight_decay']
+    elif optimizer_name == 'SGD':
+        temp_kwargs['momentum'] = kwargs['sgd_momentum']
+
+    optimizer = getattr(torch.optim, optimizer_name)(
+        model.parameters(), **temp_kwargs
+    )
+
+    # weights and loss function
+    weights = torch.tensor([w1, w2]).to(device)
+    loss_func = torch.nn.CrossEntropyLoss(weight=weights)
 
     return optimizer, loss_func, batch_size
 
@@ -420,3 +445,40 @@ def scale_image_data(data, type='tanh'):
         raise ValueError(f'{type} is not a valid scaling function')
 
     return data
+
+
+def preprocess_conv(
+    cutout_dir, input_size, bands, transform, aug_mult, scale_type, seed=None
+):
+    from torchvision.transforms import (
+        InterpolationMode,
+        Resize,
+    )
+
+    df = load_cutouts(cutout_dir)
+    df = df.sample(frac=1, random_state=seed) if seed else df.sample(frac=1)
+
+    resize_transform = Resize(input_size, InterpolationMode.BILINEAR)
+    df['images'] = df[bands].values.tolist()
+    df['images'] = [
+        resize_transform(torch.as_tensor(img)) for img in df['images']
+    ]
+
+    data_df = df[df['TABLE'] != 'test']
+
+    X_data = torch.stack(data_df['images'].tolist())
+    y_data = torch.tensor(data_df['FLAG'].tolist())
+
+    X_data = torch.clamp(X_data, min=0)  # clip negatives
+    X_data_scaled = scale_image_data(X_data, type=scale_type)  # scale data
+
+    # CONVERT TO DATSET
+
+    dataset = GalaxyDataset(
+        images=X_data_scaled,
+        labels=y_data,
+        transform=transform,
+        multiplier=aug_mult,
+    )
+
+    return dataset
