@@ -447,6 +447,21 @@ def scale_image_data(data, type='tanh'):
     return data
 
 
+def scale_fc_data(X_train, X_misc):
+    from sklearn.preprocessing import RobustScaler
+
+    X_train = X_train.clone()
+    X_misc = X_misc.clone()
+
+    scaler = RobustScaler()
+    # errors =  [item.replace("F", "E") for item in fluxes]
+
+    scaled_train = scaler.fit_transform(X_train)
+    scaled_misc = scaler.transform(X_misc)
+
+    return scaled_train, scaled_misc
+
+
 def preprocess_conv(
     cutout_dir, input_size, bands, transform, aug_mult, scale_type, seed=None
 ):
@@ -480,5 +495,34 @@ def preprocess_conv(
         transform=transform,
         multiplier=aug_mult,
     )
+
+    return dataset
+
+
+def preprocess_fc(table_dir, in_features, out_features):
+    # LOAD DATA
+    # loop through and read tables
+    table_dfs = [
+        pd.read_csv(table, index_col=0)
+        for table in table_dir.rglob('*')
+        if table.name != 'test.csv'
+    ]
+    # concat segmented dfs to train val sets
+    df = pd.concat(table_dfs)
+
+    # CLIP AND MASK
+    # filter for chosen features
+    df = df[in_features + out_features]
+    df.dropna(inplace=True)
+    # mask unbounded results
+    fluxes = in_features[2:]
+    df = df[~df[in_features].eq(-99).any(axis=1)]
+    # replace negative fluxes with 0
+    df[fluxes] = df[fluxes].clip(lower=0)
+
+    # CONVERT TO TENSORS AND DATASETS
+    inputs = torch.tensor(df[in_features].values)
+    labels = torch.tensor(df['flag'].values)
+    dataset = torch.utils.data.TensorDataset(inputs, labels)
 
     return dataset
